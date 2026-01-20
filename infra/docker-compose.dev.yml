@@ -1,0 +1,97 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dubaimatcher
+      POSTGRES_PASSWORD: dubaimatcher
+      POSTGRES_DB: dubaimatcher
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.13
+    environment:
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MASTER_KEY: "dev_master_key_change_me"
+    ports:
+      - "7700:7700"
+    volumes:
+      - meili_data:/meili_data
+
+  libretranslate:
+    image: libretranslate/libretranslate:latest
+    environment:
+      LT_DISABLE_WEB_UI: "true"
+    ports:
+      - "5000:5000"
+
+  kyc:
+    build:
+      context: ../services/kyc
+    environment:
+      PORT: "8001"
+    ports:
+      - "8001:8001"
+    depends_on:
+      - postgres
+      - minio
+
+  api:
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+    environment:
+      PORT: "8000"
+      DATABASE_URL: "postgresql://dubaimatcher:dubaimatcher@postgres:5432/dubaimatcher"
+      REDIS_URL: "redis://redis:6379"
+      MINIO_ENDPOINT: "minio:9000"
+      MINIO_ACCESS_KEY: "minioadmin"
+      MINIO_SECRET_KEY: "minioadmin"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - redis
+      - minio
+
+  worker:
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+    command: ["npm", "run", "start:worker:dev"]
+    environment:
+      DATABASE_URL: "postgresql://dubaimatcher:dubaimatcher@postgres:5432/dubaimatcher"
+      REDIS_URL: "redis://redis:6379"
+      TRANSLATE_BASE_URL: "http://libretranslate:5000"
+    depends_on:
+      - postgres
+      - redis
+      - libretranslate
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  meili_data:
+

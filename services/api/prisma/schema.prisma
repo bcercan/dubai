@@ -1,0 +1,187 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  woman
+  man
+  admin
+  moderator
+  support
+  finance
+}
+
+enum Locale {
+  en
+  ar
+}
+
+enum KycStatus {
+  none
+  pending
+  approved
+  rejected
+  manual_review
+}
+
+enum PhotoVerificationStatus {
+  none
+  pending
+  approved
+  rejected
+}
+
+model User {
+  id        String    @id @default(uuid())
+  email     String    @unique
+  phone     String?   @unique
+  role      UserRole  @default(woman)
+  locale    Locale    @default(en)
+  kycStatus KycStatus @default(none)
+
+  smsVerifiedAt DateTime?
+
+  photoVerificationStatus PhotoVerificationStatus @default(none)
+  photoVerificationKey    String?
+  photoVerifiedAt         DateTime?
+
+  subscriptionStatus String?   // e.g. active, canceled, past_due
+  stripeCustomerId   String?   @unique
+  stripeSubId        String?   @unique
+
+  profile   Profile?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Profile {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  displayName String
+  birthDate   DateTime
+  country     String
+  city        String?
+  bio         String?
+  languages   String[] @default([])
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([country])
+}
+
+enum SwipeDecision {
+  like
+  pass
+}
+
+model Swipe {
+  id           String        @id @default(uuid())
+  fromUserId   String
+  toUserId     String
+  decision     SwipeDecision
+  createdAt    DateTime      @default(now())
+
+  @@unique([fromUserId, toUserId])
+  @@index([toUserId, decision])
+}
+
+model Match {
+  id        String   @id @default(uuid())
+  userAId   String
+  userBId   String
+  score     Float    @default(0)
+  algoVer   String   @default("v1")
+  createdAt DateTime @default(now())
+
+  messages Message[]
+
+  @@unique([userAId, userBId])
+  @@index([userAId])
+  @@index([userBId])
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  matchId   String
+  senderId  String
+  text      String
+  lang      Locale?
+  createdAt DateTime @default(now())
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  translations MessageTranslation[]
+
+  @@index([matchId, createdAt])
+}
+
+model MessageTranslation {
+  id          String   @id @default(uuid())
+  messageId   String
+  targetLang  Locale
+  text        String
+  modelVer    String   @default("nllb_v1")
+  createdAt   DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, targetLang])
+}
+
+model AppSetting {
+  key       String   @id
+  valueJson String
+  updatedAt DateTime @updatedAt
+}
+
+model AuthOtp {
+  id         String   @id @default(uuid())
+  email      String
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([email, expiresAt])
+}
+
+model SmsOtp {
+  id         String   @id @default(uuid())
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([phone, expiresAt])
+}
+
+model Report {
+  id         String   @id @default(uuid())
+  reporterId String
+  reportedId String
+  reason     String
+  createdAt  DateTime @default(now())
+
+  @@index([reportedId, createdAt])
+  @@index([reporterId, createdAt])
+}
+
+model Block {
+  id        String   @id @default(uuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+

@@ -1,0 +1,14 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+python-multipart==0.0.20
+
+# CV / video processing
+numpy==2.2.2
+pillow==11.1.0
+opencv-python-headless==4.10.0.84
+mediapipe==0.10.20
+
+# OCR (requires tesseract installed in image)
+pytesseract==0.3.13
+

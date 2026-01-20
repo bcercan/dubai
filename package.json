@@ -1,0 +1,26 @@
+{
+  "name": "dubaimatcher",
+  "private": true,
+  "version": "0.0.1",
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w apps/web",
+    "dev:admin": "npm run dev -w apps/admin",
+    "dev:api": "npm run start:dev -w services/api",
+    "dev:kyc": "npm run dev -w services/kyc",
+    "lint": "npm run lint -ws",
+    "build": "npm run build -ws"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "description": "Monorepo (npm workspaces):",
+  "main": "index.js",
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

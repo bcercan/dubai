@@ -1,0 +1,11 @@
+export default function AppHome() {
+  return (
+    <div>
+      <h1 className="text-2xl font-bold">App</h1>
+      <p className="mt-2 text-gray-800">
+        Complete your profile, verify SMS + photo, then start discovering matches.
+      </p>
+    </div>
+  );
+}
+
